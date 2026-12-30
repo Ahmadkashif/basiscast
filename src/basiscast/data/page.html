@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>basiscast: local grain basis, 1 to 12 weeks ahead</title>
+<style>
+:root{--gold:#f4c430;--ink:#1c1a12;--soft:#5d594b;--line:#dedbd0;--ours:#1f5fa8;--today:#8a5fb0;--year:#c2571a;--half:#1a8f6a}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 "Trebuchet MS","Gill Sans",Verdana,sans-serif}
+header{background:var(--gold);padding:34px 0 28px}.w{max-width:980px;margin:0 auto;padding:0 20px}
+h1{font-size:clamp(30px,6vw,50px);line-height:1.05;margin:0 0 12px;letter-spacing:-.02em;max-width:16ch}header p{margin:0;max-width:60ch;font-size:18px}
+h2{font-size:24px;margin:40px 0 6px;line-height:1.2}p{max-width:68ch;margin:6px 0 14px}.soft{color:var(--soft);font-size:14px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.pick button{font:inherit;font-size:14px;padding:9px 13px;border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
+.pick button[aria-pressed=true]{background:var(--ink);color:#fff}button:focus-visible,input:focus-visible{outline:3px solid var(--ours);outline-offset:2px}
+label{display:block;font-weight:700}input[type=range]{width:100%;max-width:420px;height:32px;accent-color:var(--ours);display:block}
+.fig{position:relative;margin:10px 0}svg{display:block;width:100%;height:auto;overflow:visible}svg text{font:13px "Trebuchet MS",Verdana,sans-serif;fill:var(--soft)}svg .n{fill:var(--ink);font-weight:700}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:8px 0}.key i{display:inline-block;width:18px;height:4px;margin-right:6px;vertical-align:middle}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font-size:13px;line-height:1.4;padding:7px 10px;white-space:nowrap;display:none;z-index:2}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:7px 10px 7px 0;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--soft);vertical-align:bottom}td b{color:var(--ink)}footer{border-top:6px solid var(--gold);margin-top:44px;padding:18px 0 40px}
+</style></head><body>
+<header><div class="w"><h1>Where will local basis be in twelve weeks?</h1><p>Basis is the local cash price minus the futures price. It is the part of a grain bid that an elevator sets itself. This forecasts it 1 to 12 weeks ahead, with a range.</p></div></header>
+<main class="w">
+<h2>Try it on a made-up elevator</h2><p class="soft">Cedar Bend and all its prices are invented. The model is the real fitted one, and it runs on this page.</p>
+<div class="pick" id="pick"></div>
+<label for="s">Today's basis: <span id="sv"></span></label><input id="s" type="range" min="-1.2" max="0.6" step="0.01">
+<div class="fig" id="f1"></div>
+<div class="key"><span><i style="background:var(--ours)"></i>Forecast, with the range that held about 8 in 10 past misses</span><span><i style="background:var(--year)"></i>Same week last year</span><span><i style="background:var(--ink)"></i>Past 12 weeks</span></div>
+<p id="say" aria-live="polite"></p>
+<h2>Tested on real prices</h2><p id="how"></p>
+<div class="fig" id="f2"></div><div class="key" id="k2"></div>
+<div class="scroll"><table id="t1"></table></div>
+<p id="claim"></p>
+<h2>By crop and market, 8 weeks ahead</h2><p class="soft">Average miss in dollars a bushel. Bold is the smallest in the row.</p>
+<div class="scroll"><table id="t2"></table></div>
+</main>
+<footer><div class="w soft"><p>The test results are recorded from a run on the US Department of Agriculture's Grain Basis table. No real prices are on this page or in the project. A forecast is not trading advice. Freight shocks, such as low river water, are not in the model.</p></div></footer>
+<script>
+const D=/*DATA*/null,R=D.results,$=i=>document.getElementById(i),f=(v,d=2)=>(v<0?"\u2212":"")+Math.abs(v).toFixed(d),sg=v=>(v>=0?"+":"")+f(v);
+const S=[["ours","basiscast","var(--ours)",""],["last_price","Today's basis stays","var(--today)","2 5"],["last_year","Same week last year","var(--year)","9 5"],["halfway","Halfway to the usual level","var(--half)","5 3"]];
+let E=D.examples[0];
+function calc(b){const d=b-E.now;return E.ahead.map(a=>{const x=a.x.slice(),w=D.model.weeks[a.h];x[0]-=d;x[1]-=d;x[3]+=d;const m=b+w.start+w.weights.reduce((s,v,i)=>s+v*x[i],0);return{h:a.h,m,lo:m+w.low,hi:m+w.high,last:a.last}})}
+function wide(el){return Math.max(320,Math.min(940,el.clientWidth))}
+function tip(el,svg,x0,step,n,show){const t=document.createElement("div");t.className="tip";el.append(t);const c=svg.querySelector(".cross");
+ svg.onpointermove=e=>{const b=svg.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.round((e.clientX-b.left-x0)/step)));t.innerHTML=show(i);t.style.display="block";const x=x0+i*step;t.style.left=Math.min(Math.max(0,x+12),b.width-t.offsetWidth)+"px";t.style.top="6px";c.setAttribute("x1",x);c.setAttribute("x2",x);c.style.display=""};
+ svg.onpointerleave=()=>{t.style.display="none";c.style.display="none"}}
+function draw(){const b=+$("s").value,A=calc(b),P=E.past.slice(0,-1).concat(b),W=wide($("f1")),H=330,l=46,r=14,t=14,bt=34,all=[...P,...A.flatMap(a=>[a.lo,a.hi,a.last])],lo=Math.floor(Math.min(...all)*5-.2)/5,hi=Math.ceil(Math.max(...all)*5+.2)/5,st=(W-l-r)/24,X=i=>l+(i+12)*st,Y=v=>t+(hi-v)/(hi-lo)*(H-t-bt);
+ const step=hi-lo>1.6?.4:.2;let g="";for(let v=lo;v<=hi+1e-9;v+=step)g+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#dedbd0"/><text x="${l-8}" y="${Y(v)+4}" text-anchor="end">${f(Math.abs(v)<1e-9?0:v,1)}</text>`;
+ const up=[[0,b],...A.map(a=>[a.h,a.hi])],dn=[[0,b],...A.map(a=>[a.h,a.lo])].reverse(),pl=p=>p.map(q=>X(q[0])+","+Y(q[1])).join(" ");
+ $("f1").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Past basis, forecast with range, and same week last year">${g}<polygon points="${pl(up)} ${pl(dn)}" fill="var(--ours)" opacity=".16"/><line class="cross" y1="${t}" y2="${H-bt}" stroke="#1c1a12" style="display:none"/><polyline points="${pl(A.map(a=>[a.h,a.last]))}" fill="none" stroke="var(--year)" stroke-width="2" stroke-dasharray="9 5"/><polyline points="${pl(P.map((v,i)=>[i-12,v]))}" fill="none" stroke="var(--ink)" stroke-width="2"/><polyline points="${pl([[0,b],...A.map(a=>[a.h,a.m])])}" fill="none" stroke="var(--ours)" stroke-width="2.5"/><circle cx="${X(0)}" cy="${Y(b)}" r="5" fill="var(--ink)" stroke="#fff" stroke-width="2"/>${[-12,-6,0,6,12].map(i=>`<text x="${X(i)}" y="${H-10}" text-anchor="${i==12?"end":i==-12?"start":"middle"}">${i?(i>0?"+":"\u2212")+Math.abs(i)+" weeks":"today"}</text>`).join("")}</svg>`;
+ tip($("f1"),$("f1").firstChild,l,st,25,i=>{if(i<13)return(i==12?"Today":12-i+" weeks ago")+"<br>"+sg(P[i]);const a=A[i-13];return`${a.h} weeks ahead<br>Forecast ${sg(a.m)}<br>Range ${sg(a.lo)} to ${sg(a.hi)}<br>Last year ${sg(a.last)}`});
+ $("sv").textContent=sg(b)+" dollars a bushel";const z=A[11],e=A[3];$("say").innerHTML=`From ${E.from}: <b>${sg(e.m)}</b> in 4 weeks and <b>${sg(z.m)}</b> in 12 weeks, likely between ${sg(z.lo)} and ${sg(z.hi)}. The same week last year was ${sg(z.last)}.`}
+function chart(){const W=wide($("f2")),H=300,l=46,r=14,t=12,bt=34,hi=.35,st=(W-l-r)/11,X=h=>l+(h-1)*st,Y=v=>t+(hi-v)/hi*(H-t-bt);let g="";for(const v of[0,.1,.2,.3])g+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#dedbd0"/><text x="${l-8}" y="${Y(v)+4}" text-anchor="end">$${v.toFixed(1)}</text>`;
+ const hs=[...Array(12)].map((_,i)=>i+1);$("f2").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Average miss by weeks ahead for four methods">${g}<line class="cross" y1="${t}" y2="${H-bt}" stroke="#1c1a12" style="display:none"/>${S.slice().reverse().map(s=>`<polyline points="${hs.map(h=>X(h)+","+Y(R.weeks[h][s[0]])).join(" ")}" fill="none" stroke="${s[2]}" stroke-width="${s[0]=="ours"?3.5:2}" stroke-dasharray="${s[3]}"/>`).join("")}${[1,4,8,12].map(h=>`<text x="${X(h)}" y="${H-10}" text-anchor="${h==12?"end":h==1?"start":"middle"}">${h} week${h>1?"s":""}</text>`).join("")}</svg>`;
+ tip($("f2"),$("f2").firstChild,l,st,12,i=>`${i+1} weeks ahead<br>`+S.map(s=>`${s[1]}: $${R.weeks[i+1][s[0]].toFixed(3)}`).join("<br>"))}
+$("k2").innerHTML=S.map(s=>`<span><svg width="26" height="6" style="display:inline-block;width:26px;vertical-align:middle;margin-right:6px"><line x2="26" y1="3" y2="3" stroke="${s[2]}" stroke-width="3" stroke-dasharray="${s[3]}"/></svg>${s[1]}</span>`).join("");
+$("how").textContent=`${R.markets} crop and market pairs, forecasts made from ${R.test[0]} to ${R.test[1]}. Each January the model was fitted again on earlier prices only. The chart shows the average miss in dollars a bushel, so lower is better.`;
+$("t1").innerHTML="<tr><th>Weeks ahead</th>"+S.map(s=>`<th>${s[1]}</th>`).join("")+"<th>In the range</th></tr>"+[1,4,8,12].map(h=>{const w=R.weeks[h];return`<tr><td>${h}</td>`+S.map((s,i)=>`<td>${i?"":"<b>"}$${w[s[0]].toFixed(3)}${i?"":"</b>"}</td>`).join("")+`<td>${Math.round(w.inside*100)}%</td></tr>`}).join("");
+const g8=R.weeks[8].gain_halfway,g12=R.weeks[12].gain_halfway;$("claim").textContent=`"Halfway" is a rule anyone can use: take the middle of today's basis and the average of the past five years for that week. From 7 weeks on, the model's lead over it is too small to be sure of (${f(g8[0]*100,1)} to ${f(g8[1]*100,1)} cents at 8 weeks, ${f(g12[0]*100,1)} to ${f(g12[1]*100,1)} at 12). The range was meant to hold 80% of prices and held a little less.`;
+$("t2").innerHTML="<tr><th>Crop and market</th>"+S.map(s=>`<th>${s[1]}</th>`).join("")+"</tr>"+Object.entries(R.by_market).filter(m=>m[1][8]).map(([n,v])=>{const c=v[8].slice(1),m=Math.min(...c);return`<tr><td>${n}</td>`+c.map(q=>`<td>${q==m?"<b>":""}$${q.toFixed(3)}${q==m?"</b>":""}</td>`).join("")+"</tr>"}).join("");
+$("pick").innerHTML=D.examples.map((e,i)=>`<button data-i="${i}">${e.name.split(" at")[0]}, ${i%2?"after harvest":"at harvest"}</button>`).join("");
+function choose(i){E=D.examples[i];$("s").value=E.now;document.querySelectorAll("#pick button").forEach((b,j)=>b.setAttribute("aria-pressed",j==i));draw()}
+$("pick").onclick=e=>{if(e.target.dataset.i)choose(+e.target.dataset.i)};$("s").oninput=draw;addEventListener("resize",()=>{draw();chart()});choose(0);chart();
+</script></body></html>
